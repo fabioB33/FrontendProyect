@@ -24,7 +24,7 @@ export function SlidePreview({ generationId, data, onRegenerate }: SlidePreviewP
 
   const handleDownloadPptx = async () => {
     try {
-      const url = await generateApi.getDownloadUrl(generationId)
+      const { url } = await generateApi.getDownloadUrl(generationId)
       window.open(url, "_blank")
     } catch {
       toast({ title: "Error al descargar", description: "No se pudo obtener el archivo", variant: "destructive" })

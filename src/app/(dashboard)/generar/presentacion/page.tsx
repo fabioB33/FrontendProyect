@@ -6,6 +6,7 @@ import { generateApi, filesApi } from "@/lib/api";
 import { useFiles } from "@/hooks/useFiles";
 import { MATERIAS, NIVELES } from "@/lib/utils";
 import { SlidePreview } from "@/components/preview/SlidePreview";
+import type { PresentacionResult } from "@/types";
 import { useToast } from "@/components/ui/use-toast";
 import {
   Upload,
@@ -61,7 +62,7 @@ export default function PresentacionPage() {
     for (const f of uploadingFiles) {
       try {
         const resp = await filesApi.upload(f);
-        ids.push(resp.data.id);
+        ids.push(resp.id);
       } catch {
         toast({
           title: `Error subiendo ${f.name}`,
@@ -77,7 +78,7 @@ export default function PresentacionPage() {
     const interval = setInterval(async () => {
       try {
         const resp = await generateApi.status(id);
-        const { estado, error_mensaje } = resp.data;
+        const { estado, error_mensaje } = resp;
         setGenerationState(estado);
         if (estado === "completado") {
           clearInterval(interval);
@@ -85,7 +86,7 @@ export default function PresentacionPage() {
           // Fetch full generation to get resultado_json
           const { historyApi } = await import("@/lib/api");
           const genResp = await historyApi.get(id);
-          setResultado(genResp.data.resultado_json);
+          setResultado(genResp.resultado_json as Record<string, unknown>);
           toast({ title: "Presentación generada con éxito" });
         } else if (estado === "error") {
           clearInterval(interval);
@@ -134,7 +135,7 @@ export default function PresentacionPage() {
         archivos_fuente: allFileIds,
         instrucciones_extra: instruccionesExtra,
       });
-      const id = resp.data.generation_id;
+      const id = resp.generation_id;
       setGenerationId(id);
       setGenerationState("procesando");
       pollStatus(id);
@@ -151,18 +152,13 @@ export default function PresentacionPage() {
   if (resultado) {
     return (
       <div className="max-w-4xl mx-auto">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6">
           <h1 className="text-2xl font-bold text-gray-900">Presentación lista</h1>
-          <button
-            onClick={() => { setResultado(null); setGenerationId(null); }}
-            className="text-sm text-gray-500 hover:text-gray-700 underline"
-          >
-            Generar otra
-          </button>
         </div>
         <SlidePreview
-          slides={resultado as Parameters<typeof SlidePreview>[0]["slides"]}
+          data={resultado as PresentacionResult}
           generationId={generationId!}
+          onRegenerate={() => { setResultado(null); setGenerationId(null); }}
         />
       </div>
     );
